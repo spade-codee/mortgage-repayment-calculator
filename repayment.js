@@ -1,181 +1,76 @@
-const form = document.querySelector('.calculator-form')
-const mortgageAmount = document.getElementById('mortgage-amount')
-const mortgageTerm = document.getElementById('mortgage-term')
-const intrestRate = document.getElementById('intrest-rate')
-const clearAllButton = document.getElementById('clear-all')
-const resultsSection = document.getElementById('results-section')
-const monthlyPaymentElement = document.getElementById('monthly-payment')
-const totaLPaymentElement = document.getElementById('.total-payment .amount')
+const form = document.querySelector('.calculator-form');
+const clearAllButton = document.querySelector('.clear-all');
+const resultsSection = document.querySelector('.results-section');
+const resultsContent = document.querySelector('.results-content');
+const monthlyPaymentElement = document.querySelector('.monthly-payment .amount');
+const totalPaymentElement = document.querySelector('.total-payment .amount');
 
-// this is for the form validation
-// i am gonna be declaring a function 
-function validateForm() {
-    let isValid = true;
-    const errors = []
-}
-
-// this is to clear any existing error message 
-document.querySelectorAll('.error-message').forEach(error=> error.remove())
-
-// validating the mortgage amount
-if (!mortgageAmount.vali || mortgageAmount.value <= 0) {
-    isValid = false;
-    addErrorMessage(mortgageAmount, 'Please enter a valid/correct mortgage term');
-    errors.push('Mortgage amount is required')
-}
-
-// validating intrest rate
-if (!mortgageTerm.value || mortgageTerm.value <= 0) {
-    isValid = false;
-    addErrorMessage(mortgageTerm, 'Please enter a valid term');
-    errors.push('Mortgage term is required');
-}
-
-// Validate interest rate
-if (!interestRate.value || interestRate.value <= 0) {
-    isValid = false;
-    addErrorMessage(interestRate, 'Please enter a valid interest rate');
-    errors.push('Interest rate is required');
-}
-
-// Announce errors to screen readers if any
-if (errors.length > 0) {
-    announceToScreenReader(`Form has ${errors.length} errors: ${errors.join(', ')}`);
-}
-
-return isValid;
-
-
-// Step 3: Error message handling
-function addErrorMessage(inputElement, message) {
-const errorDiv = document.createElement('div');
-errorDiv.className = 'error-message';
-errorDiv.textContent = message;
-errorDiv.setAttribute('role', 'alert');
-inputElement.parentElement.appendChild(errorDiv);
-
-// Add error styling to input
-inputElement.parentElement.classList.add('error');
-}
-
-// Step 4: Calculate mortgage payments
-function calculateMortgage(amount, years, rate) {
-// Convert interest rate to monthly decimal
-const monthlyRate = (rate / 100) / 12;
-
-// Convert years to months
-const numberOfPayments = years * 12;
-
-// Calculate monthly payment using mortgage formula
-const monthlyPayment = amount * 
-    (monthlyRate * Math.pow(1 + monthlyRate, numberOfPayments)) / 
-    (Math.pow(1 + monthlyRate, numberOfPayments) - 1);
-
-// Calculate total payment
-const totalPayment = monthlyPayment * numberOfPayments;
-
-return {
-    monthly: monthlyPayment,
-    total: totalPayment
+const inputs = {
+    amount: document.getElementById('mortgage-amount'),
+    years: document.getElementById('mortgage-term'),
+    rate: document.getElementById('interest-rate'),
 };
+
+const currency = new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'GBP' });
+
+function clearError(input) {
+    const group = input.closest('.form-group');
+    group.classList.remove('error');
+    group.querySelector('.error-message')?.remove();
+    input.removeAttribute('aria-invalid');
+    input.removeAttribute('aria-describedby');
 }
 
-// Step 5: Format currency
-function formatCurrency(amount) {
-return new Intl.NumberFormat('en-GB', {
-    style: 'currency',
-    currency: 'GBP'
-}).format(amount);
+function showError(input, message) {
+    const error = document.createElement('p');
+    error.className = 'error-message';
+    error.id = `${input.id}-error`;
+    error.textContent = message;
+    const group = input.closest('.form-group');
+    group.classList.add('error');
+    group.appendChild(error);
+    input.setAttribute('aria-invalid', 'true');
+    input.setAttribute('aria-describedby', error.id);
 }
 
-// Step 6: Update results display
-function updateResults(monthlyPayment, totalPayment) {
-monthlyPaymentElement.textContent = formatCurrency(monthlyPayment);
-totalPaymentElement.textContent = formatCurrency(totalPayment);
+function update() {
+    Object.values(inputs).forEach(clearError);
+    const values = {
+        amount: inputs.amount.valueAsNumber,
+        years: inputs.years.valueAsNumber,
+        rate: inputs.rate.valueAsNumber,
+    };
+    const errors = Mortgage.validate(values);
+    const invalid = Object.keys(errors);
+    invalid.forEach((key) => showError(inputs[key], errors[key]));
 
-// Announce results to screen readers
-announceToScreenReader(
-    `Your monthly repayment would be ${formatCurrency(monthlyPayment)} ` +
-    `and total repayment would be ${formatCurrency(totalPayment)}`
-);
+    resultsContent.classList.toggle('hidden', invalid.length > 0);
+    if (invalid.length > 0) {
+        inputs[invalid[0]].focus();
+        return;
+    }
+
+    const type = form.querySelector('input[name="mortgage-type"]:checked').value;
+    const { monthly, total } = Mortgage.calculateMortgage(values.amount, values.years, values.rate, type);
+    monthlyPaymentElement.textContent = currency.format(monthly);
+    totalPaymentElement.textContent = currency.format(total);
 }
 
-// Step 7: Screen reader announcements
-function announceToScreenReader(message) {
-const announcer = document.createElement('div');
-announcer.setAttribute('role', 'status');
-announcer.setAttribute('aria-live', 'polite');
-announcer.className = 'sr-only';
-announcer.textContent = message;
-document.body.appendChild(announcer);
-
-// Remove after announcement
-setTimeout(() => {
-    announcer.remove();
-}, 1000);
-}
-
-// Step 8: Form submission handler
-form.addEventListener('submit', (e) => {
-e.preventDefault();
-
-if (validateForm()) {
-    const amount = parseFloat(mortgageAmount.value);
-    const years = parseFloat(mortgageTerm.value);
-    const rate = parseFloat(interestRate.value);
-    
-    const results = calculateMortgage(amount, years, rate);
-    updateResults(results.monthly, results.total);
-    
-    // Show results section
-    resultsSection.classList.remove('hidden');
-}
+form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    update();
 });
 
-// Step 9: Clear form handler
+Object.values(inputs).forEach((input) => input.addEventListener('input', () => clearError(input)));
+
 clearAllButton.addEventListener('click', () => {
-// Reset form
-form.reset();
-
-// Clear any error messages
-document.querySelectorAll('.error-message').forEach(error => error.remove());
-document.querySelectorAll('.error').forEach(element => {
-    element.classList.remove('error');
+    Object.values(inputs).forEach((input) => {
+        input.value = '';
+        clearError(input);
+    });
+    document.getElementById('repayment').checked = true;
+    resultsContent.classList.add('hidden');
+    inputs.amount.focus();
 });
 
-// Hide results
-resultsSection.classList.add('hidden');
-
-// Focus on first input
-mortgageAmount.focus();
-
-// Announce to screen readers
-announceToScreenReader('Form has been cleared');
-});
-
-// Step 10: Input validation and formatting
-function setupInputValidation(input, min = 0) {
-input.addEventListener('input', (e) => {
-    let value = e.target.value.replace(/[^0-9.]/g, '');
-    
-    // Ensure only one decimal point
-    const decimalCount = (value.match(/\./g) || []).length;
-    if (decimalCount > 1) {
-        value = value.replace(/\.$/, '');
-    }
-    
-    // Update input value
-    e.target.value = value;
-    
-    // Remove error styling if value is valid
-    if (parseFloat(value) > min) {
-        e.target.parentElement.classList.remove('error');
-        e.target.parentElement.querySelector('.error-message')?.remove();
-    }
-});
-}
-
-// Initialize input validation
-setupInputValidation(mortgageAmount);
-setupInputValidation(mortgageTerm);
-setupInputValidation(interestRate);
+update();
