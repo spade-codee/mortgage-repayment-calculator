@@ -20,7 +20,7 @@ body{
     display: flex;
     background-color: white;
     border-radius: 20px;
-    box-shadow: 0 10px 20px rgb(00,0,0.1);
+    box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
     overflow: hidden;
     max-width: 900px;
     width: 100%;
@@ -41,7 +41,7 @@ body{
 
 .header h1{
     font-size: 24px;
-    color: 1ab3c;
+    color: #1a2b3c;
     font-weight: 600;
 }
 
@@ -59,7 +59,7 @@ body{
     margin-bottom: 24px;
 }
 
-.form-group.label{
+.form-group > label{
     display: block;
     color: #666;
     margin-bottom: 8px;
@@ -159,12 +159,12 @@ input[type='number']{
     margin-bottom: 40px;
 }
 
-.monthly-repayment,.total-repayment{
+.monthly-payment,.total-payment{
     margin-bottom: 24px;
 }
-.monthly-repayment h3,.total-repayment h3{
+.monthly-payment h3,.total-payment h3{
     color: #a0aec0;
-    font-size: 600;
+    font-weight: 600;
     margin-bottom: 8px;
 }
 
@@ -203,4 +203,18 @@ input[type='number']{
 .attribution a:hover {
     color: #1c2b3a;
     text-decoration: underline;
+}
+
+.hidden{
+    display: none;
+}
+
+.error .input-wrapper{
+    border-color: #c0262d;
+}
+
+.error-message{
+    color: #c0262d;
+    font-size: 13px;
+    margin-top: 6px;
 }
